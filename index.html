@@ -76,8 +76,7 @@ function rendre(){
   for(const v of [...V].sort((a,b)=>(a===actif)-(b===actif))){
     const w=v===actif?6:3.8; x.globalAlpha=actif&&v!==actif?.45:1;
     for(const [c,l] of [[OMBRE,w+3],[COUL[v.id]||'#FFD42A',w]]) for(const t of v.traces){
-      x.setLineDash(t.autre&&c!==OMBRE?[w*1.6,w*2]:[]);x.beginPath();chemin(t.geo);x.strokeStyle=c;x.lineWidth=l;x.stroke()}
-    x.setLineDash([]);
+      x.beginPath();chemin(t.geo);x.strokeStyle=c;x.lineWidth=l;x.stroke()}
     for(const b of v.bouts){if(!devant(b))continue;const [a,q]=proj(b);x.beginPath();x.arc(a,q,w*.95+1.5,0,7);x.fillStyle=COUL[v.id]||'#FFD42A';x.fill();x.strokeStyle=OMBRE;x.lineWidth=2.5;x.stroke()}
     x.globalAlpha=1;
   }

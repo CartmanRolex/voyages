@@ -5,39 +5,42 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Par la route</title>
 <meta name="description" content="Un globe avec les tracés de nos voyages en voiture. Un clic sur un tracé ouvre le voyage.">
-<meta name="theme-color" content="#D97F70">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%230F3D47'/><path d='M4 12c8-6 12 10 24 6' fill='none' stroke='%23FFD42A' stroke-width='4' stroke-linecap='round'/></svg>">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%23103A66'/><path d='M4 12c8-6 12 10 24 6' fill='none' stroke='%23FFD42A' stroke-width='4' stroke-linecap='round'/></svg>">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Shrikhand&display=swap" rel="stylesheet">
 <style>
-/* Les couleurs viennent de la voiture : carrosserie, flammes, contour du 95, plaque. */
-:root{--tole:#D97F70;--ombre:#BD6557;--encre:#0C2A31;--flamme:#FFD42A;--plaque:#FFFFFF}
+/* L'espace est neutre ; le jaune vient des flammes de la voiture. */
+:root{--flamme:#FFD42A;--clair:#F3F6FA}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--tole);color:var(--encre);font:400 17px/1.45 Figtree,sans-serif}
-canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline:0}
-canvas.tire{cursor:grabbing}
-canvas.vise{cursor:pointer}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;color:var(--clair);font:400 17px/1.45 Figtree,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+#ciel,#terre{pointer-events:none}
+#globe{touch-action:none;cursor:grab;outline:0}
+#globe.tire{cursor:grabbing}
+#globe.vise{cursor:pointer}
 header{position:fixed;left:clamp(20px,4vw,56px);top:clamp(18px,4vh,44px);pointer-events:none;max-width:min(24rem,calc(100vw - 40px))}
-h1{font:400 clamp(52px,8.4vw,128px)/.86 Shrikhand,serif;margin:0 0 .22em;color:var(--flamme);
-  -webkit-text-stroke:.075em var(--encre);paint-order:stroke fill;transform:rotate(-4deg);transform-origin:left bottom}
+h1{font:400 clamp(40px,5.4vw,80px)/.92 Shrikhand,serif;margin:0 0 .3em;color:var(--flamme)}
 header{transition:opacity .2s}
 .pres header{opacity:0}
 @media(prefers-reduced-motion:reduce){header{transition:none}}
 header p{margin:0;max-width:12rem;font-weight:600}
-#plaque{position:fixed;z-index:5;left:0;top:0;background:var(--plaque);border:3px solid var(--encre);border-radius:7px;padding:8px 15px 9px;pointer-events:none;white-space:nowrap}
-#plaque strong{display:block;font-size:21px;font-weight:600;line-height:1.2}
-#plaque a{display:inline-block;margin-top:6px;color:var(--encre);font-weight:600;pointer-events:auto}
+#plaque{position:fixed;z-index:5;left:0;top:0;background:var(--clair);color:#0A1420;border-radius:5px;padding:9px 15px 10px;pointer-events:none;white-space:nowrap}
+#plaque strong{display:block;font-size:20px;font-weight:600;line-height:1.25}
+#plaque a{display:inline-block;margin-top:4px;padding:6px 0;color:inherit;font-weight:600;pointer-events:auto}
 #zoom{position:fixed;right:clamp(16px,3vw,36px);bottom:clamp(16px,4vh,36px);display:grid;gap:8px}
-#zoom button{width:46px;height:46px;border:3px solid var(--encre);border-radius:50%;background:var(--tole);color:var(--encre);font:600 23px/1 Figtree,sans-serif;cursor:pointer}
-#zoom button:hover{background:var(--flamme)}
-:focus-visible{outline:3px solid var(--plaque);outline-offset:3px}
+#zoom button{width:46px;height:46px;border:1.5px solid rgba(243,246,250,.65);border-radius:50%;background:rgba(0,0,0,.55);color:var(--clair);font:400 24px/1 Figtree,sans-serif;cursor:pointer}
+#zoom button:hover{background:var(--clair);color:#000}
+:focus-visible{outline:3px solid var(--clair);outline-offset:3px}
 nav{position:fixed;left:0;bottom:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 [hidden]{display:none!important}
 @media(max-width:900px){header p{max-width:none}}
-@media(max-width:640px){header{right:20px;max-width:none}h1{font-size:19vw}}
+@media(max-width:640px){header{right:20px;max-width:none}h1{font-size:14vw}}
 </style>
 </head>
 <body>
+<canvas id="ciel" aria-hidden="true"></canvas>
+<canvas id="terre" aria-hidden="true"></canvas>
 <canvas id="globe" aria-hidden="true"></canvas>
 <header><h1>Par la<br>route</h1><p id="aide"></p></header>
 <nav id="acces" aria-label="Voyages"></nav>
@@ -49,8 +52,8 @@ nav{position:fixed;left:0;bottom:0;width:1px;height:1px;overflow:hidden;clip-pat
 <script>
 const $=id=>document.getElementById(id), C=$('globe'), x=C.getContext('2d'), P=$('plaque');
 const ATLAS='https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-', LOCAL=['localhost','127.0.0.1'].includes(location.hostname);
-const COUL={chine:'#FFD42A',afrique:'#FFFFFF'}, borne=(v,a,b)=>Math.max(a,Math.min(b,v));
-const tactile=matchMedia('(hover: none)').matches;
+const COUL={chine:'#FFD42A',afrique:'#FF5C77'}, borne=(v,a,b)=>Math.max(a,Math.min(b,v));
+const OMBRE='rgba(0,8,18,.72)', tactile=matchMedia('(hover: none)').matches;
 $('aide').textContent=tactile?'Fais tourner le globe et touche un tracé.':'Fais tourner le globe et clique sur un tracé.';
 const proj=d3.geoOrthographic().clipAngle(90).precision(.4), chemin=d3.geoPath(proj,x);
 let V=[],simple,fin,L=0,H=0,R0=1,z=1,rot=[-42,-27],actif=null,fixe=false,bouge=false,prevu=0;
@@ -58,31 +61,24 @@ let V=[],simple,fin,L=0,H=0,R0=1,z=1,rot=[-42,-27],actif=null,fixe=false,bouge=f
 const lien=v=>v.url||(LOCAL&&v.apercu)||null;
 function taille(){
   const d=Math.min(devicePixelRatio||1,2); L=innerWidth;H=innerHeight;C.width=L*d;C.height=H*d;x.setTransform(d,0,0,d,0,0);
-  R0=L>900?Math.min(H*.56,L*.4):Math.min(L*.46,H*.36); dessiner();
+  R0=L>900?Math.min(H*.43,L*.34):Math.min(L*.44,H*.34); ciel(d); if(gl){T.width=L*d;T.height=H*d;gl.viewport(0,0,T.width,T.height)} dessiner();
 }
-const centre=()=>L>900?[L*.62,H*.53]:[L*.5,H*.61];
+const centre=()=>L>900?[L*.6,H*.54]:[L*.5,H*.6];
 function dessiner(){if(!prevu)prevu=requestAnimationFrame(rendre)}
 function rendre(){
   prevu=0; document.body.classList.toggle('pres',z>1.25); const [cx,cy]=centre(),r=R0*z; x.clearRect(0,0,L,H);
   proj.translate([cx,cy]).scale(r).rotate(rot).clipExtent([[-20,-20],[L+20,H+20]]);
-  // ombre portée sur la tôle, puis la mer
-  x.fillStyle='#BD6557';x.beginPath();x.arc(cx+r*.05,cy+r*.06,r,0,7);x.fill();
-  x.fillStyle='#0F3D47';x.beginPath();x.arc(cx,cy,r,0,7);x.fill();
-  const g=(!bouge&&fin)||simple;
-  if(g){x.beginPath();chemin(g.terres);x.fillStyle='#2C7472';x.fill();
-    x.beginPath();chemin(g.bords);x.strokeStyle='#17545A';x.lineWidth=z>2.5?1.4:.8;x.stroke()}
-  // volume : lumière en haut à gauche
-  const o=x.createRadialGradient(cx-r*.4,cy-r*.45,r*.1,cx-r*.1,cy-r*.1,r*1.12);
-  o.addColorStop(0,'rgba(190,240,225,.17)');o.addColorStop(.55,'rgba(12,42,49,0)');o.addColorStop(1,'rgba(6,24,30,.62)');
-  x.fillStyle=o;x.beginPath();x.arc(cx,cy,r,0,7);x.fill();
-  x.strokeStyle='#0C2A31';x.lineWidth=3;x.beginPath();x.arc(cx,cy,r,0,7);x.stroke();
+  if(!terre(cx,cy,r)){x.fillStyle='#0B2A4A';x.beginPath();x.arc(cx,cy,r,0,7);x.fill();
+    if(simple){x.beginPath();chemin(simple.terres);x.fillStyle='#4C6B45';x.fill()}}
+  const g=(!bouge&&z>2&&fin)||simple;
+  if(g){x.beginPath();chemin(g.bords);x.strokeStyle=`rgba(255,255,255,${z>2?.34:.2})`;x.lineWidth=.8;x.stroke()}
   x.lineCap=x.lineJoin='round';
   for(const v of [...V].sort((a,b)=>(a===actif)-(b===actif))){
-    const w=v===actif?6.5:3.6; x.globalAlpha=actif&&v!==actif?.45:1;
-    for(const [c,l] of [['#0C2A31',w+4.5],[COUL[v.id]||'#FFD42A',w]]) for(const t of v.traces){
-      x.setLineDash(t.autre&&c!=='#0C2A31'?[w*1.6,w*2]:[]);x.beginPath();chemin(t.geo);x.strokeStyle=c;x.lineWidth=l;x.stroke()}
+    const w=v===actif?6:3.8; x.globalAlpha=actif&&v!==actif?.45:1;
+    for(const [c,l] of [[OMBRE,w+3],[COUL[v.id]||'#FFD42A',w]]) for(const t of v.traces){
+      x.setLineDash(t.autre&&c!==OMBRE?[w*1.6,w*2]:[]);x.beginPath();chemin(t.geo);x.strokeStyle=c;x.lineWidth=l;x.stroke()}
     x.setLineDash([]);
-    for(const b of v.bouts){if(!devant(b))continue;const [a,q]=proj(b);x.beginPath();x.arc(a,q,w*.95+1.5,0,7);x.fillStyle=COUL[v.id]||'#FFD42A';x.fill();x.strokeStyle='#0C2A31';x.lineWidth=2.5;x.stroke()}
+    for(const b of v.bouts){if(!devant(b))continue;const [a,q]=proj(b);x.beginPath();x.arc(a,q,w*.95+1.5,0,7);x.fillStyle=COUL[v.id]||'#FFD42A';x.fill();x.strokeStyle=OMBRE;x.lineWidth=2.5;x.stroke()}
     x.globalAlpha=1;
   }
 }
@@ -125,13 +121,77 @@ C.onpointerup=C.onpointercancel=e=>{doigts.delete(e.pointerId);C.classList.remov
     if(v&&!doigt)ouvrir(v);else montrer(v,e.clientX,e.clientY,true)}
   depart=null};
 C.onpointerleave=e=>{if(e.pointerType!=='touch'&&!fixe)cacher()};
-let calme;function zoomer(n){z=borne(n,.8,14);if(fixe)cacher();dessiner()}
+let calme;function zoomer(n){z=borne(n,.8,8);if(fixe)cacher();dessiner()}
 C.addEventListener('wheel',e=>{e.preventDefault();bouge=true;zoomer(z*Math.exp(-e.deltaY*(e.deltaMode?.05:.0015)));clearTimeout(calme);calme=setTimeout(()=>{bouge=false;dessiner()},160)},{passive:false});
 const [plus,moins]=$('zoom').children;plus.onclick=()=>zoomer(z*1.6);moins.onclick=()=>zoomer(z/1.6);
 
 // clavier : Tab passe d'un voyage à l'autre, Entrée ouvre
 function acces(){for(const v of V){const u=lien(v),a=document.createElement(u?'a':'button');if(u)a.href=u;a.textContent=`${v.nom}, ${v.quand}${u?'':', bientôt en ligne'}`;
   a.onfocus=()=>{const m=v.milieu;rot=[-m[0],-m[1]*.8];z=1;fixe=false;proj.translate(centre()).scale(R0).rotate(rot);const [a,b]=proj(m);montrer(v,a,b);dessiner()};a.onblur=cacher;$('acces').append(a)}}
+
+// Terre : images satellite projetées par la carte graphique, même projection que les tracés
+const T=$('terre'),gl=T.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false});
+let u=null; const prets=[0,0,0], SOLEIL=[.34,.56,.755];
+const FRAG=`#version 300 es
+precision highp float;
+uniform vec2 c,rot;uniform float r,px,nuages;uniform vec3 sol,ok;uniform sampler2D jour,nuit,cl;out vec4 o;
+const float PI=3.14159265;
+vec4 lire(sampler2D t,vec2 p,vec2 dx,vec2 dy){return textureGrad(t,p,dx,dy);}
+void main(){
+  vec2 p=(gl_FragCoord.xy-c)/r;float d=length(p);
+  vec2 q=d>.9995?p*.9995/d:p;float h=sqrt(max(0.,1.-dot(q,q)));vec3 n=vec3(q,h);
+  float la0=-rot.y,lo0=-rot.x;
+  float la=asin(clamp(h*sin(la0)+q.y*cos(la0),-1.,1.)),lo=lo0+atan(q.x,h*cos(la0)-q.y*sin(la0));
+  vec2 uv=vec2(lo/(2.*PI)+.5,.5-la/PI),dx=dFdx(uv),dy=dFdy(uv);dx.x-=round(dx.x);dy.x-=round(dy.x);
+  float l=dot(n,sol),j=smoothstep(-.12,.5,l);
+  vec3 col=lire(jour,uv,dx,dy).rgb;
+  float mer=smoothstep(.0,.12,col.b-col.r*1.15);
+  col=pow(col,vec3(.86))*1.12;
+  col+=mer*vec3(1.,.9,.72)*pow(max(dot(reflect(-sol,n),vec3(0,0,1)),0.),28.)*.38;
+  float k=lire(cl,uv,dx,dy).r*nuages*ok.z;
+  vec3 clair=mix(col,vec3(1.),k*.8)*(.07+1.02*j);
+  vec3 lum=lire(nuit,uv,dx,dy).rgb;
+  clair+=pow(lum,vec3(1.5))*vec3(1.5,1.2,.8)*(1.-smoothstep(-.1,.22,l))*ok.y*(1.-k*.6);
+  float bord=pow(1.-h,3.2);
+  clair=mix(clair,vec3(.36,.63,1.),bord*.75*smoothstep(-.35,.5,l));
+  float dedans=smoothstep(1.+px,1.-px,d);
+  // atmosphère : fin halo bleu, plus fort côté soleil
+  float cote=smoothstep(-.55,.9,dot(p/max(d,.001),normalize(sol.xy)));
+  float halo=exp(-max(d-1.,0.)*26.)*(.12+.75*cote);
+  vec3 air=vec3(.3,.58,1.)*halo;
+  o=vec4(mix(air,clair*ok.x,dedans),mix(halo*.6,1.,dedans));
+}`;
+if(gl){
+  const P=gl.createProgram(),sh=(t,c)=>{const s=gl.createShader(t);gl.shaderSource(s,c);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));gl.attachShader(P,s)};
+  sh(gl.VERTEX_SHADER,`#version 300 es
+void main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0,1);}`);sh(gl.FRAGMENT_SHADER,FRAG);gl.linkProgram(P);
+  if(gl.getProgramParameter(P,gl.LINK_STATUS)){gl.useProgram(P);u=n=>gl.getUniformLocation(P,n);
+    const lieux={};for(const n of ['c','rot','r','px','nuages','sol','ok'])lieux[n]=u(n);
+    ['jour','nuit','cl'].forEach((n,i)=>gl.uniform1i(u(n),i));gl.uniform3fv(lieux.sol,SOLEIL);u=lieux;
+    ['terre','nuit','nuages'].forEach((n,i)=>{const im=new Image();im.onload=()=>{
+      gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,im);gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+      const a=gl.getExtension('EXT_texture_filter_anisotropic');if(a)gl.texParameterf(gl.TEXTURE_2D,a.TEXTURE_MAX_ANISOTROPY_EXT,8);
+      prets[i]=1;dessiner()};im.src=n+'.jpg'})}
+}
+function terre(cx,cy,r){
+  if(!gl||!u||!prets[0])return false; const d=T.width/L;
+  gl.uniform2f(u.c,cx*d,T.height-cy*d);gl.uniform1f(u.r,r*d);gl.uniform1f(u.px,1/(r*d));gl.uniform2f(u.rot,rot[0]*Math.PI/180,rot[1]*Math.PI/180);
+  gl.uniform1f(u.nuages,borne((3.2-z)/1.8,0,1));gl.uniform3fv(u.ok,prets);gl.drawArrays(gl.TRIANGLES,0,3);return true;
+}
+// Ciel : dessiné une seule fois par taille d'écran, donc aucun coût quand on tourne le globe
+function ciel(d){
+  const K=$('ciel'),k=K.getContext('2d');K.width=L*d;K.height=H*d;k.setTransform(d,0,0,d,0,0);
+  let g=7;const h=()=>(g=(g*16807)%2147483647)/2147483647;
+  for(let i=0,n=L*H/1500;i<n;i++){const m=Math.pow(h(),7),t=h();k.globalAlpha=.16+.35*h()+.45*m;k.fillStyle=t<.14?'#FFD9B0':t<.34?'#BFD4FF':'#FFF';k.beginPath();k.arc(h()*L,h()*H,.35+1.15*m,0,7);k.fill()}
+  // soleil, à demi caché derrière la Terre
+  const [cx,cy]=centre(),n=Math.hypot(SOLEIL[0],SOLEIL[1]),sx=cx+R0*1.03*SOLEIL[0]/n,sy=cy-R0*1.03*SOLEIL[1]/n;
+  k.globalAlpha=1;k.globalCompositeOperation='lighter';
+  for(const [q,a] of [[1.5,[[0,'rgba(255,190,110,.30)'],[.25,'rgba(255,160,90,.10)'],[1,'rgba(0,0,0,0)']]],[.42,[[0,'rgba(255,240,210,1)'],[.16,'rgba(255,225,170,.75)'],[.5,'rgba(255,180,100,.18)'],[1,'rgba(0,0,0,0)']]],[.13,[[0,'#FFF'],[.45,'#FFF'],[1,'rgba(255,255,255,0)']]]]){
+    const e=k.createRadialGradient(sx,sy,0,sx,sy,R0*q);for(const [t,c] of a)e.addColorStop(t,c);k.fillStyle=e;k.fillRect(sx-R0*q,sy-R0*q,2*R0*q,2*R0*q)}
+  k.globalCompositeOperation='source-over';
+}
 onresize=taille;taille();
 
 const pays=n=>fetch(ATLAS+n+'.json').then(r=>r.json()).then(t=>({terres:topojson.merge(t,t.objects.countries.geometries),bords:topojson.mesh(t,t.objects.countries,(a,b)=>a!==b)}));

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Par la route</title>
+<meta name="description" content="Un globe avec les tracés de nos voyages en voiture. Un clic sur un tracé ouvre le voyage.">
+<meta name="theme-color" content="#D97F70">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%230F3D47'/><path d='M4 12c8-6 12 10 24 6' fill='none' stroke='%23FFD42A' stroke-width='4' stroke-linecap='round'/></svg>">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Shrikhand&display=swap" rel="stylesheet">
+<style>
+/* Les couleurs viennent de la voiture : carrosserie, flammes, contour du 95, plaque. */
+:root{--tole:#D97F70;--ombre:#BD6557;--encre:#0C2A31;--flamme:#FFD42A;--plaque:#FFFFFF}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--tole);color:var(--encre);font:400 17px/1.45 Figtree,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline:0}
+canvas.tire{cursor:grabbing}
+canvas.vise{cursor:pointer}
+header{position:fixed;left:clamp(20px,4vw,56px);top:clamp(18px,4vh,44px);pointer-events:none;max-width:min(24rem,calc(100vw - 40px))}
+h1{font:400 clamp(52px,8.4vw,128px)/.86 Shrikhand,serif;margin:0 0 .22em;color:var(--flamme);
+  -webkit-text-stroke:.075em var(--encre);paint-order:stroke fill;transform:rotate(-4deg);transform-origin:left bottom}
+header{transition:opacity .2s}
+.pres header{opacity:0}
+@media(prefers-reduced-motion:reduce){header{transition:none}}
+header p{margin:0;max-width:12rem;font-weight:600}
+#plaque{position:fixed;z-index:5;left:0;top:0;background:var(--plaque);border:3px solid var(--encre);border-radius:7px;padding:8px 15px 9px;pointer-events:none;white-space:nowrap}
+#plaque strong{display:block;font-size:21px;font-weight:600;line-height:1.2}
+#plaque a{display:inline-block;margin-top:6px;color:var(--encre);font-weight:600;pointer-events:auto}
+#zoom{position:fixed;right:clamp(16px,3vw,36px);bottom:clamp(16px,4vh,36px);display:grid;gap:8px}
+#zoom button{width:46px;height:46px;border:3px solid var(--encre);border-radius:50%;background:var(--tole);color:var(--encre);font:600 23px/1 Figtree,sans-serif;cursor:pointer}
+#zoom button:hover{background:var(--flamme)}
+:focus-visible{outline:3px solid var(--plaque);outline-offset:3px}
+nav{position:fixed;left:0;bottom:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+[hidden]{display:none!important}
+@media(max-width:900px){header p{max-width:none}}
+@media(max-width:640px){header{right:20px;max-width:none}h1{font-size:19vw}}
+</style>
+</head>
+<body>
+<canvas id="globe" aria-hidden="true"></canvas>
+<header><h1>Par la<br>route</h1><p id="aide"></p></header>
+<nav id="acces" aria-label="Voyages"></nav>
+<div id="plaque" hidden role="status"></div>
+<div id="zoom"><button type="button" aria-label="Zoomer">+</button><button type="button" aria-label="Dézoomer">−</button></div>
+<script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script>
+const $=id=>document.getElementById(id), C=$('globe'), x=C.getContext('2d'), P=$('plaque');
+const ATLAS='https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-', LOCAL=['localhost','127.0.0.1'].includes(location.hostname);
+const COUL={chine:'#FFD42A',afrique:'#FFFFFF'}, borne=(v,a,b)=>Math.max(a,Math.min(b,v));
+const tactile=matchMedia('(hover: none)').matches;
+$('aide').textContent=tactile?'Fais tourner le globe et touche un tracé.':'Fais tourner le globe et clique sur un tracé.';
+const proj=d3.geoOrthographic().clipAngle(90).precision(.4), chemin=d3.geoPath(proj,x);
+let V=[],simple,fin,L=0,H=0,R0=1,z=1,rot=[-42,-27],actif=null,fixe=false,bouge=false,prevu=0;
+
+const lien=v=>v.url||(LOCAL&&v.apercu)||null;
+function taille(){
+  const d=Math.min(devicePixelRatio||1,2); L=innerWidth;H=innerHeight;C.width=L*d;C.height=H*d;x.setTransform(d,0,0,d,0,0);
+  R0=L>900?Math.min(H*.56,L*.4):Math.min(L*.46,H*.36); dessiner();
+}
+const centre=()=>L>900?[L*.62,H*.53]:[L*.5,H*.61];
+function dessiner(){if(!prevu)prevu=requestAnimationFrame(rendre)}
+function rendre(){
+  prevu=0; document.body.classList.toggle('pres',z>1.25); const [cx,cy]=centre(),r=R0*z; x.clearRect(0,0,L,H);
+  proj.translate([cx,cy]).scale(r).rotate(rot).clipExtent([[-20,-20],[L+20,H+20]]);
+  // ombre portée sur la tôle, puis la mer
+  x.fillStyle='#BD6557';x.beginPath();x.arc(cx+r*.05,cy+r*.06,r,0,7);x.fill();
+  x.fillStyle='#0F3D47';x.beginPath();x.arc(cx,cy,r,0,7);x.fill();
+  const g=(!bouge&&fin)||simple;
+  if(g){x.beginPath();chemin(g.terres);x.fillStyle='#2C7472';x.fill();
+    x.beginPath();chemin(g.bords);x.strokeStyle='#17545A';x.lineWidth=z>2.5?1.4:.8;x.stroke()}
+  // volume : lumière en haut à gauche
+  const o=x.createRadialGradient(cx-r*.4,cy-r*.45,r*.1,cx-r*.1,cy-r*.1,r*1.12);
+  o.addColorStop(0,'rgba(190,240,225,.17)');o.addColorStop(.55,'rgba(12,42,49,0)');o.addColorStop(1,'rgba(6,24,30,.62)');
+  x.fillStyle=o;x.beginPath();x.arc(cx,cy,r,0,7);x.fill();
+  x.strokeStyle='#0C2A31';x.lineWidth=3;x.beginPath();x.arc(cx,cy,r,0,7);x.stroke();
+  x.lineCap=x.lineJoin='round';
+  for(const v of [...V].sort((a,b)=>(a===actif)-(b===actif))){
+    const w=v===actif?6.5:3.6; x.globalAlpha=actif&&v!==actif?.45:1;
+    for(const [c,l] of [['#0C2A31',w+4.5],[COUL[v.id]||'#FFD42A',w]]) for(const t of v.traces){
+      x.setLineDash(t.autre&&c!=='#0C2A31'?[w*1.6,w*2]:[]);x.beginPath();chemin(t.geo);x.strokeStyle=c;x.lineWidth=l;x.stroke()}
+    x.setLineDash([]);
+    for(const b of v.bouts){if(!devant(b))continue;const [a,q]=proj(b);x.beginPath();x.arc(a,q,w*.95+1.5,0,7);x.fillStyle=COUL[v.id]||'#FFD42A';x.fill();x.strokeStyle='#0C2A31';x.lineWidth=2.5;x.stroke()}
+    x.globalAlpha=1;
+  }
+}
+const devant=p=>d3.geoDistance(p,[-rot[0],-rot[1]])<Math.PI/2-.02;
+function sous(mx,my,tol){
+  let best=null,dm=tol; 
+  for(const v of V) for(const t of v.traces){let a=null;
+    for(const p of t.dense){const b=devant(p)?proj(p):null;
+      if(a&&b){const dx=b[0]-a[0],dy=b[1]-a[1],n=dx*dx+dy*dy,u=n?borne(((mx-a[0])*dx+(my-a[1])*dy)/n,0,1):0,d=Math.hypot(mx-a[0]-u*dx,my-a[1]-u*dy);
+        if(d<dm){dm=d;best=v}} a=b}}
+  return best;
+}
+function montrer(v,px,py,f=false){
+  if(v!==actif||f!==fixe){actif=v;fixe=f;C.classList.toggle('vise',!!v&&!f);
+    if(v){const u=lien(v),s=document.createElement('strong');s.textContent=v.nom;P.replaceChildren(s,v.quand+(u?'':'. Bientôt en ligne'));
+      if(f&&u){const a=document.createElement('a');a.href=u;a.textContent='Ouvrir le voyage';P.append(document.createElement('br'),a)}}
+    P.hidden=!v;dessiner()}
+  if(v){const b=P.getBoundingClientRect();P.style.transform=`translate(${borne(px+16,8,L-b.width-8)}px,${py-b.height-16<8?py+22:py-b.height-16}px)`}
+}
+const cacher=()=>montrer(null);
+function ouvrir(v){const u=lien(v);if(u)location.href=u}
+
+// souris et doigts
+const doigts=new Map();let depart=null,ecart=0;
+C.onpointerdown=e=>{C.setPointerCapture(e.pointerId);doigts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(doigts.size===1)depart={x:e.clientX,y:e.clientY,rot:[...rot],glisse:false};
+  if(doigts.size===2){const [a,b]=[...doigts.values()];ecart=Math.hypot(a[0]-b[0],a[1]-b[1])/z;if(depart)depart.glisse=true}};
+C.onpointermove=e=>{
+  if(!doigts.has(e.pointerId)){if(e.pointerType!=='touch')montrer(sous(e.clientX,e.clientY,13),e.clientX,e.clientY);return}
+  doigts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(doigts.size===2){const [a,b]=[...doigts.values()];bouge=true;zoomer(Math.hypot(a[0]-b[0],a[1]-b[1])/ecart);return}
+  if(!depart)return;const dx=e.clientX-depart.x,dy=e.clientY-depart.y;
+  if(!depart.glisse&&Math.hypot(dx,dy)<6)return;
+  if(!depart.glisse){depart.glisse=true;cacher();C.classList.add('tire')}
+  bouge=true;const k=57.3/(R0*z);rot=[depart.rot[0]+dx*k,borne(depart.rot[1]-dy*k,-80,80)];dessiner()};
+C.onpointerup=C.onpointercancel=e=>{doigts.delete(e.pointerId);C.classList.remove('tire');
+  if(doigts.size===1){const [a,b]=[...doigts.values()][0];depart={x:a,y:b,rot:[...rot],glisse:true};return}
+  bouge=false;dessiner();
+  if(e.type==='pointerup'&&depart&&!depart.glisse){const doigt=e.pointerType==='touch',v=sous(e.clientX,e.clientY,doigt?26:13);
+    if(v&&!doigt)ouvrir(v);else montrer(v,e.clientX,e.clientY,true)}
+  depart=null};
+C.onpointerleave=e=>{if(e.pointerType!=='touch'&&!fixe)cacher()};
+let calme;function zoomer(n){z=borne(n,.8,14);if(fixe)cacher();dessiner()}
+C.addEventListener('wheel',e=>{e.preventDefault();bouge=true;zoomer(z*Math.exp(-e.deltaY*(e.deltaMode?.05:.0015)));clearTimeout(calme);calme=setTimeout(()=>{bouge=false;dessiner()},160)},{passive:false});
+const [plus,moins]=$('zoom').children;plus.onclick=()=>zoomer(z*1.6);moins.onclick=()=>zoomer(z/1.6);
+
+// clavier : Tab passe d'un voyage à l'autre, Entrée ouvre
+function acces(){for(const v of V){const u=lien(v),a=document.createElement(u?'a':'button');if(u)a.href=u;a.textContent=`${v.nom}, ${v.quand}${u?'':', bientôt en ligne'}`;
+  a.onfocus=()=>{const m=v.milieu;rot=[-m[0],-m[1]*.8];z=1;fixe=false;proj.translate(centre()).scale(R0).rotate(rot);const [a,b]=proj(m);montrer(v,a,b);dessiner()};a.onblur=cacher;$('acces').append(a)}}
+onresize=taille;taille();
+
+const pays=n=>fetch(ATLAS+n+'.json').then(r=>r.json()).then(t=>({terres:topojson.merge(t,t.objects.countries.geometries),bords:topojson.mesh(t,t.objects.countries,(a,b)=>a!==b)}));
+fetch('voyages.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
+  for(const v of j){for(const t of v.traces){t.geo={type:'LineString',coordinates:t.ligne};
+      t.dense=t.ligne.flatMap((p,i,l)=>{const q=l[i+1];if(!q)return [p];const n=Math.ceil(d3.geoDistance(p,q)*57.3/2),f=d3.geoInterpolate(p,q);return n<2?[p]:Array.from({length:n},(_,k)=>f(k/n))})}
+    v.bouts=[v.traces[0].ligne[0],v.traces.at(-1).ligne.at(-1)];const l=v.traces.flatMap(t=>t.dense);v.milieu=l[l.length>>1]}
+  V=j;acces();dessiner()}).catch(()=>$('aide').textContent='Les tracés ne se chargent pas. Recharge la page.');
+pays('110m').then(g=>{simple=g;dessiner();return pays('50m')}).then(g=>{fin=g;dessiner()}).catch(()=>{});
+</script>
+</body>
+</html>

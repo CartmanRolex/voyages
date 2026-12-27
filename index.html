@@ -3,81 +3,85 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Par la route</title>
-<meta name="description" content="Un globe avec les tracés de nos voyages en voiture. Un clic sur un tracé ouvre le voyage.">
-<meta name="theme-color" content="#000000">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%23103A66'/><path d='M4 12c8-6 12 10 24 6' fill='none' stroke='%23FFD42A' stroke-width='4' stroke-linecap='round'/></svg>">
+<title>Quelques voyages…</title>
+<meta name="description" content="Quelques voyages au départ de la Suisse, tracés sur un vieux globe. Un clic sur un tracé ouvre le voyage.">
+<meta name="theme-color" content="#13222A">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%23E2C68E'/><path d='M4 12c8-6 12 10 24 6' fill='none' stroke='%23B3221A' stroke-width='4' stroke-linecap='round'/></svg>">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Shrikhand&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Figtree:wght@400;600&family=IM+Fell+Double+Pica&family=Shrikhand&display=swap" rel="stylesheet">
 <style>
-/* L'espace est neutre ; le jaune vient des flammes de la voiture. */
-:root{--flamme:#FFD42A;--clair:#F3F6FA}
+/* Vieux globe de papier devant la même carte à plat, au mur dans la pénombre ; la vignette est un rétroviseur avec son sapin. */
+:root{--papier:#E9C98A;--clair:#F3F6FA;--nuit:#13222A}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#000;color:var(--clair);font:400 17px/1.45 Figtree,sans-serif}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--nuit);color:var(--clair);font:400 17px/1.45 Figtree,sans-serif}
 canvas{position:fixed;inset:0;width:100%;height:100%}
-#ciel,#terre{pointer-events:none}
+#fond,#terre{pointer-events:none}
 #globe{touch-action:none;cursor:grab;outline:0}
 #globe.tire{cursor:grabbing}
 #globe.vise{cursor:pointer}
-header{position:fixed;left:clamp(20px,4vw,56px);top:clamp(18px,4vh,44px);pointer-events:none;max-width:min(24rem,calc(100vw - 40px))}
-h1{font:400 clamp(40px,5.4vw,80px)/.92 Shrikhand,serif;margin:0 0 .3em;color:var(--flamme)}
-header{transition:opacity .2s}
+header{position:fixed;z-index:3;left:clamp(20px,4vw,56px);top:clamp(18px,4vh,44px);pointer-events:none;max-width:min(24rem,calc(100vw - 40px));transition:opacity .2s}
+h1{font:400 clamp(44px,5.2vw,82px)/.96 "IM Fell Double Pica",serif;margin:0 0 .3em;color:var(--papier)}
 .pres header{opacity:0}
-@media(prefers-reduced-motion:reduce){header{transition:none}}
-header p{margin:0;max-width:12rem;font-weight:600}
-#plaque{position:fixed;z-index:5;left:0;top:0;background:var(--clair);color:#0A1420;border-radius:5px;padding:9px 15px 10px;pointer-events:none;white-space:nowrap}
-#plaque strong{display:block;font-size:20px;font-weight:600;line-height:1.25}
-#plaque a{display:inline-block;margin-top:4px;padding:6px 0;color:inherit;font-weight:600;pointer-events:auto}
-#zoom{position:fixed;right:clamp(16px,3vw,36px);bottom:clamp(16px,4vh,36px);display:grid;gap:8px}
-#zoom button{width:46px;height:46px;border:1.5px solid rgba(243,246,250,.65);border-radius:50%;background:rgba(0,0,0,.55);color:var(--clair);font:400 24px/1 Figtree,sans-serif;cursor:pointer}
-#zoom button:hover{background:var(--clair);color:#000}
+header p{margin:0;font-weight:600}
 :focus-visible{outline:3px solid var(--clair);outline-offset:3px}
 nav{position:fixed;left:0;bottom:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 [hidden]{display:none!important}
-@media(max-width:900px){header p{max-width:none}}
-@media(max-width:640px){header{right:20px;max-width:none}h1{font-size:14vw}}
+/* rétroviseur */
+#plaque{position:fixed;z-index:5;left:0;top:0;pointer-events:none}
+.retro{position:relative;width:350px;height:392px;animation:regler .55s cubic-bezier(.2,.9,.25,1.15);transform-origin:50% 0;filter:drop-shadow(0 14px 18px rgba(0,0,0,.5))}
+.retro svg{display:block;overflow:visible}
+@keyframes regler{0%{opacity:0;transform:rotate(-7deg) scale(.95)}35%{opacity:1}60%{transform:rotate(2deg)}100%{transform:none}}
+.reflet{transform:translate(var(--rx,0),var(--ry,0));transition:transform .25s ease-out}
+.pend{transform-box:view-box;transform-origin:175px 220px;animation:pendule 2.6s ease-out}
+.retro .compteur{--h:24px;position:absolute;left:112px;top:356px;transform-box:border-box;transform-origin:63px -136px}
+@keyframes pendule{0%{transform:rotate(15deg)}18%{transform:rotate(-11deg)}38%{transform:rotate(7deg)}58%{transform:rotate(-4deg)}78%{transform:rotate(2deg)}100%{transform:none}}
+.ouvrir{display:block;margin-top:10px;padding:11px 14px;text-align:center;border-radius:6px;background:var(--papier);color:#1B1410;font-weight:600;text-decoration:none;pointer-events:auto}
+/* compteur à rouleaux */
+.compteur{--h:34px;display:inline-flex;gap:2px;padding:4px;border-radius:5px;background:#0d0c0b;box-shadow:inset 0 0 0 1px #000,0 0 0 2px #8d8478,0 1px 0 3px rgba(255,255,255,.25)}
+.compteur i{display:block;width:calc(var(--h)*.66);height:var(--h);overflow:hidden;background:#1c1a18;color:#F6EFDF;position:relative;font:600 calc(var(--h)*.84)/var(--h) 'Barlow Condensed',sans-serif;text-align:center}
+.compteur i:last-child{background:#EFE6D2;color:#B3261E}
+.compteur i::after{content:'';position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.72),transparent 32%,transparent 66%,rgba(0,0,0,.72))}
+.compteur i:last-child::after{background:linear-gradient(rgba(60,40,20,.6),transparent 32%,transparent 66%,rgba(60,40,20,.6))}
+.compteur b{display:block;font-weight:600;white-space:pre-line;transform:translateY(calc(var(--n)*-1*var(--h)));animation:roule var(--d) cubic-bezier(.2,.75,.25,1) backwards}
+@keyframes roule{from{transform:translateY(0)}}
+@media(max-width:640px){h1{font-size:13vw}}
+@media(prefers-reduced-motion:reduce){header,.reflet{transition:none}#plaque *{animation:none!important}}
 </style>
 </head>
 <body>
-<canvas id="ciel" aria-hidden="true"></canvas>
+<canvas id="fond" aria-hidden="true"></canvas>
 <canvas id="terre" aria-hidden="true"></canvas>
 <canvas id="globe" aria-hidden="true"></canvas>
-<header><h1>Par la<br>route</h1><p id="aide"></p></header>
+<header><h1>Quelques<br>voyages…</h1><p id="aide" role="alert"></p></header>
 <nav id="acces" aria-label="Voyages"></nav>
 <div id="plaque" hidden role="status"></div>
-<div id="zoom"><button type="button" aria-label="Zoomer">+</button><button type="button" aria-label="Dézoomer">−</button></div>
 <script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
 <script>
 const $=id=>document.getElementById(id), C=$('globe'), x=C.getContext('2d'), P=$('plaque');
-const ATLAS='https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-', LOCAL=['localhost','127.0.0.1'].includes(location.hostname);
-const COUL={chine:'#FFD42A',afrique:'#FF5C77'}, borne=(v,a,b)=>Math.max(a,Math.min(b,v));
-const OMBRE='rgba(0,8,18,.72)', tactile=matchMedia('(hover: none)').matches;
-$('aide').textContent=tactile?'Fais tourner le globe et touche un tracé.':'Fais tourner le globe et clique sur un tracé.';
+const LOCAL=['localhost','127.0.0.1'].includes(location.hostname), borne=(v,a,b)=>Math.max(a,Math.min(b,v));
+const COUL={chine:'#B3221A',afrique:'#17456E'}, SAPIN={chine:['#1F8A57','#0C5232'],afrique:['#E2A21C','#A06405']}, OMBRE='rgba(250,234,196,.92)';
 const proj=d3.geoOrthographic().clipAngle(90).precision(.4), chemin=d3.geoPath(proj,x);
-let V=[],simple,fin,L=0,H=0,R0=1,z=1,rot=[-42,-27],actif=null,fixe=false,bouge=false,prevu=0;
+let V=[],secours=null,L=0,H=0,R0=1,z=1,rot=[-42,-27],actif=null,fixe=false,bouge=false,prevu=0;
 
 const lien=v=>v.url||(LOCAL&&v.apercu)||null;
 function taille(){
   const d=Math.min(devicePixelRatio||1,2); L=innerWidth;H=innerHeight;C.width=L*d;C.height=H*d;x.setTransform(d,0,0,d,0,0);
-  R0=L>900?Math.min(H*.43,L*.34):Math.min(L*.44,H*.34); ciel(d); if(gl){T.width=L*d;T.height=H*d;gl.viewport(0,0,T.width,T.height)} dessiner();
+  R0=L>900?Math.min(H*.43,L*.34):Math.min(L*.44,H*.34); if(gl){T.width=L*d;T.height=H*d;gl.viewport(0,0,T.width,T.height)} dessiner();
 }
-const centre=()=>L>900?[L*.6,H*.54]:[L*.5,H*.6];
+const centre=()=>L>900?[L*.6,H*.51]:[L*.5,H*.6];
 function dessiner(){if(!prevu)prevu=requestAnimationFrame(rendre)}
 function rendre(){
   prevu=0; document.body.classList.toggle('pres',z>1.25); const [cx,cy]=centre(),r=R0*z; x.clearRect(0,0,L,H);
   proj.translate([cx,cy]).scale(r).rotate(rot).clipExtent([[-20,-20],[L+20,H+20]]);
-  if(!terre(cx,cy,r)){x.fillStyle='#0B2A4A';x.beginPath();x.arc(cx,cy,r,0,7);x.fill();
-    if(simple){x.beginPath();chemin(simple.terres);x.fillStyle='#4C6B45';x.fill()}}
-  const g=(!bouge&&z>2&&fin)||simple;
-  if(g){x.beginPath();chemin(g.bords);x.strokeStyle=`rgba(255,255,255,${z>2?.34:.2})`;x.lineWidth=.8;x.stroke()}
+  // sans carte graphique, ou le temps que la carte arrive : un globe de papier tout simple
+  if(!terre(cx,cy,r)){x.fillStyle='#C9B079';x.beginPath();x.arc(cx,cy,r,0,7);x.fill();
+    if(secours){x.beginPath();chemin(secours);x.fillStyle='#E6CF9C';x.fill();x.strokeStyle='#3B2314';x.lineWidth=1;x.stroke()}}
   x.lineCap=x.lineJoin='round';
   for(const v of [...V].sort((a,b)=>(a===actif)-(b===actif))){
-    const w=v===actif?6:3.8; x.globalAlpha=actif&&v!==actif?.45:1;
-    for(const [c,l] of [[OMBRE,w+3],[COUL[v.id]||'#FFD42A',w]]) for(const t of v.traces){
-      x.beginPath();chemin(t.geo);x.strokeStyle=c;x.lineWidth=l;x.stroke()}
-    for(const b of v.bouts){if(!devant(b))continue;const [a,q]=proj(b);x.beginPath();x.arc(a,q,w*.95+1.5,0,7);x.fillStyle=COUL[v.id]||'#FFD42A';x.fill();x.strokeStyle=OMBRE;x.lineWidth=2.5;x.stroke()}
+    const w=v===actif?6:3.8,c0=COUL[v.id]||'#B3221A'; x.globalAlpha=actif&&v!==actif?.45:1;
+    for(const [c,l] of [[OMBRE,w+3],[c0,w]]) for(const t of v.traces){x.beginPath();chemin(t.geo);x.strokeStyle=c;x.lineWidth=l;x.stroke()}
+    for(const b of v.bouts){if(!devant(b))continue;const [a,q]=proj(b);x.beginPath();x.arc(a,q,w*.95+1.5,0,7);x.fillStyle=c0;x.fill();x.strokeStyle=OMBRE;x.lineWidth=2.5;x.stroke()}
     x.globalAlpha=1;
   }
 }
@@ -90,13 +94,37 @@ function sous(mx,my,tol){
         if(d<dm){dm=d;best=v}} a=b}}
   return best;
 }
+
+// Vignette : rétroviseur de camionnette ; au sapin désodorisant pendent le pays, la date et le compteur kilométrique
+const el=(b,c,t='')=>{const e=document.createElement(b);if(c)e.className=c;e.textContent=t;return e};
+// photos chargées et décodées d'avance, gardées en mémoire : le miroir n'est jamais vide au premier survol
+const PHOTOS=Object.keys(COUL).map(n=>{const i=new Image();i.src=`vignettes/${n}.webp`;i.decode().catch(()=>{});return i});
+for(const f of ['400 20px Shrikhand','600 20px "Barlow Condensed"'])document.fonts.load(f);
+function compteur(km){const c=el('span','compteur');c.setAttribute('role','img');c.setAttribute('aria-label',km+' km');
+  [...String(km).padStart(6,'0')].forEach((x,i)=>{const e=el('i'),n=+x+(i>1?10*(i-1):0),b=el('b','',Array.from({length:n+1},(_,k)=>k%10).join('\n'));b.style.cssText=`--n:${n};--d:${.5+i*.17}s`;e.append(b);c.append(e)});return c}
+const chrome=(id,x1,y1,x2,y2)=>`<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".18" stop-color="#C9D3DA"/><stop offset=".36" stop-color="#EEF3F5"/><stop offset=".47" stop-color="#8D989F"/><stop offset=".5" stop-color="#23282B"/><stop offset=".56" stop-color="#5D5145"/><stop offset=".72" stop-color="#C8B79E"/><stop offset=".88" stop-color="#F6EFE2"/><stop offset="1" stop-color="#8E8A84"/></linearGradient>`;
+// bourrelet chromé qui suit un contour : ombre, métal, reflet inversé, filet clair
+const jonc=(d,l)=>`<path d="${d}" fill="none" stroke="#17130F" stroke-width="${l+2.4}"/><path d="${d}" fill="none" stroke="url(#ch)" stroke-width="${l}"/><path d="${d}" fill="none" stroke="url(#hc)" stroke-width="${l*.42}"/><path d="${d}" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="${Math.max(.8,l*.09)}"/>`;
+const GLACE='M46 22H304Q334 22 334 54V168Q334 200 304 200H46Q16 200 16 168V54Q16 22 46 22Z', ARBRE='M100 0L124 34H114L146 72H133L170 116H112V158H88V116H30L67 72H54L86 34H76Z';
+function retro(v){const [a,b]=SAPIN[v.id]||SAPIN.chine,N=`Suisse-${v.arrivee}`.split(/(?<=-)/),trois=N.length>2;
+  return `<svg viewBox="0 0 350 392" width="350" height="392" aria-hidden="true"><defs><filter id="flou" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6"/></filter><filter id="doux" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.5"/></filter>${chrome('ch',0,14,0,208)}${chrome('hc',0,208,0,14)}<clipPath id="gl"><path d="${GLACE}"/></clipPath></defs>
+<path d="M160 0H190V22H160z" fill="#1B1A19"/><path d="M164 0h5v22h-5z" fill="#6b6762"/><path d="M42 8H308Q348 8 348 52V170Q348 214 308 214H42Q2 214 2 170V52Q2 8 42 8Z" fill="#1A1918"/><path d="M42 10H308Q344 10 346 48Q330 20 300 18H50Q20 20 4 48Q6 10 42 10Z" fill="#fff" opacity=".28"/>
+<g clip-path="url(#gl)"><image class="reflet" href="vignettes/${v.id}.webp" x="12" y="18" width="326" height="186" preserveAspectRatio="none"/><path d="M-10 -10H120L20 340H-60zM142 -10H166L66 340H42z" fill="#fff" opacity=".1"/><path d="${GLACE}" fill="none" stroke="#0A0E10" stroke-width="8" opacity=".4" filter="url(#flou)"/></g>${jonc(GLACE,4)}
+<path d="M160 212h30l-6 12h-18z" fill="#1A1918"/>
+<g class="pend"><path d="M175 220V234" stroke="#F6EFDF" stroke-width="1.6"/><g transform="translate(75 232)"><path d="${ARBRE}" transform="translate(4 6)" opacity=".45" filter="url(#doux)"/><path d="${ARBRE}" fill="${a}" stroke="#F6ECD6" stroke-width="5" stroke-linejoin="round" paint-order="stroke"/><path d="M100 0L124 34H114L146 72H133L170 116H100z" fill="${b}" opacity=".45"/><circle cx="100" cy="11" r="3" fill="#14110F"/>
+<g font-family="Shrikhand" font-size="${trois?21:25}" fill="#FFF6E0" stroke="${b}" stroke-width="5" paint-order="stroke" stroke-linejoin="round" text-anchor="middle">${N.map((l,i)=>`<text x="100" y="${(trois?50:66)+i*(trois?20:24)}">${l}</text>`).join('')}</g><text x="100" y="${trois?108:109}" text-anchor="middle" font-family="Barlow Condensed" font-weight="600" font-size="15" fill="#FFF6E0">${v.quand}</text></g></g></svg>`}
+function remplir(v,u){const c=el('div','retro'),k=compteur(v.km);k.classList.add('pend');c.setAttribute('role','img');c.setAttribute('aria-label',`${v.nom}, ${v.quand}, ${v.km} km`);
+  c.innerHTML=retro(v);c.append(k);P.replaceChildren(c);if(u){const a=el('a','ouvrir','Ouvrir le voyage');a.href=u;P.append(a)}}
 function montrer(v,px,py,f=false){
   if(v!==actif||f!==fixe){actif=v;fixe=f;C.classList.toggle('vise',!!v&&!f);
-    if(v){const u=lien(v),s=document.createElement('strong');s.textContent=v.nom;P.replaceChildren(s,v.quand+(u?'':'. Bientôt en ligne'));
-      if(f&&u){const a=document.createElement('a');a.href=u;a.textContent='Ouvrir le voyage';P.append(document.createElement('br'),a)}}
+    if(v)remplir(v,f&&lien(v));
     P.hidden=!v;dessiner()}
-  if(v){const b=P.getBoundingClientRect();P.style.transform=`translate(${borne(px+16,8,L-b.width-8)}px,${py-b.height-16<8?py+22:py-b.height-16}px)`}
+  if(v)placer(px,py)
 }
+function placer(px,py){const w=P.offsetWidth,h=P.offsetHeight;
+  P.style.setProperty('--rx',borne((px/L-.5)*-12,-3,3)+'px');P.style.setProperty('--ry',borne((py/H-.5)*-12,-3,3)+'px');   // le reflet suit la souris
+  if(L<=640){P.style.transform=`translate(${(L-w)/2}px,${H-h-24}px)`;return}
+  P.style.transform=`translate(${px+26+w>L-8?px-26-w:px+26}px,${borne(py-h*.5,8,H-h-8)}px)`}
 const cacher=()=>montrer(null);
 function ouvrir(v){const u=lien(v);if(u)location.href=u}
 
@@ -120,86 +148,74 @@ C.onpointerup=C.onpointercancel=e=>{doigts.delete(e.pointerId);C.classList.remov
     if(v&&!doigt)ouvrir(v);else montrer(v,e.clientX,e.clientY,true)}
   depart=null};
 C.onpointerleave=e=>{if(e.pointerType!=='touch'&&!fixe)cacher()};
-let calme;function zoomer(n){z=borne(n,.8,8);if(fixe)cacher();dessiner()}
-C.addEventListener('wheel',e=>{e.preventDefault();bouge=true;zoomer(z*Math.exp(-e.deltaY*(e.deltaMode?.05:.0015)));clearTimeout(calme);calme=setTimeout(()=>{bouge=false;dessiner()},160)},{passive:false});
-const [plus,moins]=$('zoom').children;plus.onclick=()=>zoomer(z*1.6);moins.onclick=()=>zoomer(z/1.6);
+let calme;function zoomer(n){z=borne(n,.8,4.5);if(fixe)cacher();dessiner()}   // au-delà de 4,5 la gravure devient floue
+C.addEventListener('wheel',e=>{e.preventDefault();cacher();bouge=true;zoomer(z*Math.exp(-e.deltaY*(e.deltaMode?.05:.0015)));clearTimeout(calme);calme=setTimeout(()=>{bouge=false;dessiner()},160)},{passive:false});
+// clavier : + et - zooment aussi
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey)return;if(e.key==='+'||e.key==='=')zoomer(z*1.3);if(e.key==='-')zoomer(z/1.3)});
 
 // clavier : Tab passe d'un voyage à l'autre, Entrée ouvre
 function acces(){for(const v of V){const u=lien(v),a=document.createElement(u?'a':'button');if(u)a.href=u;a.textContent=`${v.nom}, ${v.quand}${u?'':', bientôt en ligne'}`;
   a.onfocus=()=>{const m=v.milieu;rot=[-m[0],-m[1]*.8];z=1;fixe=false;proj.translate(centre()).scale(R0).rotate(rot);const [a,b]=proj(m);montrer(v,a,b);dessiner()};a.onblur=cacher;$('acces').append(a)}}
 
-// Terre : images satellite projetées par la carte graphique, même projection que les tracés
+
+// Globe : la carte gravée (monde/graver.html) projetée par la carte graphique, même projection que les tracés
 const T=$('terre'),gl=T.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false});
-let u=null; const prets=[0,0,0], SOLEIL=[.34,.56,.755];
+let u=null,carte=0,charger=()=>{};
 const FRAG=`#version 300 es
 precision highp float;
-uniform vec2 c,rot;uniform float r,px,nuages;uniform vec3 sol,ok;uniform sampler2D jour,nuit,cl;out vec4 o;
+uniform vec2 c,rot;uniform float r,px;uniform sampler2D anc;out vec4 o;
 const float PI=3.14159265;
-vec4 lire(sampler2D t,vec2 p,vec2 dx,vec2 dy){return textureGrad(t,p,dx,dy);}
 void main(){
   vec2 p=(gl_FragCoord.xy-c)/r;float d=length(p);
   vec2 q=d>.9995?p*.9995/d:p;float h=sqrt(max(0.,1.-dot(q,q)));vec3 n=vec3(q,h);
   float la0=-rot.y,lo0=-rot.x;
   float la=asin(clamp(h*sin(la0)+q.y*cos(la0),-1.,1.)),lo=lo0+atan(q.x,h*cos(la0)-q.y*sin(la0));
   vec2 uv=vec2(lo/(2.*PI)+.5,.5-la/PI),dx=dFdx(uv),dy=dFdy(uv);dx.x-=round(dx.x);dy.x-=round(dy.x);
-  float l=dot(n,sol),j=smoothstep(-.12,.5,l);
-  vec3 col=lire(jour,uv,dx,dy).rgb;
-  float mer=smoothstep(.0,.12,col.b-col.r*1.15);
-  col=pow(col,vec3(.86))*1.12;
-  col+=mer*vec3(1.,.9,.72)*pow(max(dot(reflect(-sol,n),vec3(0,0,1)),0.),28.)*.38;
-  float k=lire(cl,uv,dx,dy).r*nuages*ok.z;
-  vec3 clair=mix(col,vec3(1.),k*.8)*(.07+1.02*j);
-  vec3 lum=lire(nuit,uv,dx,dy).rgb;
-  clair+=pow(lum,vec3(1.5))*vec3(1.5,1.2,.8)*(1.-smoothstep(-.1,.22,l))*ok.y*(1.-k*.6);
-  float bord=pow(1.-h,3.2);
-  clair=mix(clair,vec3(.36,.63,1.),bord*.75*smoothstep(-.35,.5,l));
+  // vieux papier verni, éclairé d'en haut à gauche
   float dedans=smoothstep(1.+px,1.-px,d);
-  // atmosphère : fin halo bleu, plus fort côté soleil
-  float cote=smoothstep(-.55,.9,dot(p/max(d,.001),normalize(sol.xy)));
-  float halo=exp(-max(d-1.,0.)*26.)*(.12+.75*cote);
-  vec3 air=vec3(.3,.58,1.)*halo;
-  o=vec4(mix(air,clair*ok.x,dedans),mix(halo*.6,1.,dedans));
+  vec3 lum5=normalize(vec3(-.42,.52,.74));float e=max(dot(n,lum5),0.);
+  vec3 p5=textureGrad(anc,uv,dx,dy).rgb;p5=mix(p5,p5*vec3(1.,.95,.86),.4);p5=mix(vec3(dot(p5,vec3(.3,.59,.11))),p5,1.22);
+  p5*=.50+.66*e;p5=mix(p5,p5*vec3(.62,.42,.28),pow(1.-h,2.)*.85);
+  vec3 re=reflect(-lum5,n);float s5=pow(max(re.z,0.),16.)*.10;
+  p5+=vec3(1.,.93,.78)*s5;
+  o=vec4(p5*dedans,dedans);
 }`;
 if(gl){
-  const P=gl.createProgram(),sh=(t,c)=>{const s=gl.createShader(t);gl.shaderSource(s,c);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));gl.attachShader(P,s)};
+  const G=gl.createProgram(),sh=(t,c)=>{const s=gl.createShader(t);gl.shaderSource(s,c);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));gl.attachShader(G,s)};
   sh(gl.VERTEX_SHADER,`#version 300 es
-void main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0,1);}`);sh(gl.FRAGMENT_SHADER,FRAG);gl.linkProgram(P);
-  if(gl.getProgramParameter(P,gl.LINK_STATUS)){gl.useProgram(P);u=n=>gl.getUniformLocation(P,n);
-    const lieux={};for(const n of ['c','rot','r','px','nuages','sol','ok'])lieux[n]=u(n);
-    ['jour','nuit','cl'].forEach((n,i)=>gl.uniform1i(u(n),i));gl.uniform3fv(lieux.sol,SOLEIL);u=lieux;
-    ['terre','nuit','nuages'].forEach((n,i)=>{const im=new Image();im.onload=()=>{
-      gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,im);gl.generateMipmap(gl.TEXTURE_2D);
+void main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0,1);}`);sh(gl.FRAGMENT_SHADER,FRAG);gl.linkProgram(G);
+  if(gl.getProgramParameter(G,gl.LINK_STATUS)){gl.useProgram(G);u={};for(const n of ['c','rot','r','px'])u[n]=gl.getUniformLocation(G,n);
+    // carte normale d'abord, la grande seulement si on en a besoin
+    const demandes=new Set;charger=n=>{if(demandes.has(n))return;demandes.add(n);const im=new Image();im.onload=()=>{
+      if((n==='ancien'&&carte===2)||im.width>gl.getParameter(gl.MAX_TEXTURE_SIZE))return;const vieille=gl.getParameter(gl.TEXTURE_BINDING_2D);
+      gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,im);gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
       const a=gl.getExtension('EXT_texture_filter_anisotropic');if(a)gl.texParameterf(gl.TEXTURE_2D,a.TEXTURE_MAX_ANISOTROPY_EXT,8);
-      prets[i]=1;dessiner()};im.src=n+'.jpg'})}
+      if(vieille)gl.deleteTexture(vieille);carte=n==='ancien'?1:2;dessiner()};im.src=n+'.webp'};charger('ancien')}
 }
+if(!u)import('https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/+esm').then(async t=>{const j=await (await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json')).json();secours=t.feature(j,j.objects.countries);dessiner()}).catch(()=>{});
 function terre(cx,cy,r){
-  if(!gl||!u||!prets[0])return false; const d=T.width/L;
+  if(!u||!carte)return false; const d=T.width/L;
   gl.uniform2f(u.c,cx*d,T.height-cy*d);gl.uniform1f(u.r,r*d);gl.uniform1f(u.px,1/(r*d));gl.uniform2f(u.rot,rot[0]*Math.PI/180,rot[1]*Math.PI/180);
-  gl.uniform1f(u.nuages,borne((3.2-z)/1.8,0,1));gl.uniform3fv(u.ok,prets);gl.drawArrays(gl.TRIANGLES,0,3);return true;
+  if(z>1.6||r*d>900)charger('ancien-grand');gl.drawArrays(gl.TRIANGLES,0,3);return true;
 }
-// Ciel : dessiné une seule fois par taille d'écran, donc aucun coût quand on tourne le globe
-function ciel(d){
-  const K=$('ciel'),k=K.getContext('2d');K.width=L*d;K.height=H*d;k.setTransform(d,0,0,d,0,0);
-  let g=7;const h=()=>(g=(g*16807)%2147483647)/2147483647;
-  for(let i=0,n=L*H/1500;i<n;i++){const m=Math.pow(h(),7),t=h();k.globalAlpha=.16+.35*h()+.45*m;k.fillStyle=t<.14?'#FFD9B0':t<.34?'#BFD4FF':'#FFF';k.beginPath();k.arc(h()*L,h()*H,.35+1.15*m,0,7);k.fill()}
-  // soleil, à demi caché derrière la Terre
-  const [cx,cy]=centre(),n=Math.hypot(SOLEIL[0],SOLEIL[1]),sx=cx+R0*1.03*SOLEIL[0]/n,sy=cy-R0*1.03*SOLEIL[1]/n;
-  k.globalAlpha=1;k.globalCompositeOperation='lighter';
-  for(const [q,a] of [[1.5,[[0,'rgba(255,190,110,.30)'],[.25,'rgba(255,160,90,.10)'],[1,'rgba(0,0,0,0)']]],[.42,[[0,'rgba(255,240,210,1)'],[.16,'rgba(255,225,170,.75)'],[.5,'rgba(255,180,100,.18)'],[1,'rgba(0,0,0,0)']]],[.13,[[0,'#FFF'],[.45,'#FFF'],[1,'rgba(255,255,255,0)']]]]){
-    const e=k.createRadialGradient(sx,sy,0,sx,sy,R0*q);for(const [t,c] of a)e.addColorStop(t,c);k.fillStyle=e;k.fillRect(sx-R0*q,sy-R0*q,2*R0*q,2*R0*q)}
-  k.globalCompositeOperation='source-over';
-}
-onresize=taille;taille();
+// Mur : mur.webp (la carte gravée, assombrie), ombre du globe, et rien derrière le titre. Dessiné une fois par taille d'écran.
+const F=$('fond'),k=F.getContext('2d'),MUR=new Image();
+function mur(){
+  const d=Math.min(devicePixelRatio||1,2),[cx,cy]=centre();F.width=L*d;F.height=H*d;k.setTransform(d,0,0,d,0,0);
+  k.fillStyle='#1B2A33';k.fillRect(0,0,L,H);if(MUR.naturalWidth){const e=Math.max(L/MUR.width,H/MUR.height);k.drawImage(MUR,0,0,MUR.width*e,MUR.height*e)}
+  let o=k.createRadialGradient(cx,cy,R0*.8,cx,cy,Math.hypot(L,H)*.72);o.addColorStop(0,'rgba(12,24,30,.12)');o.addColorStop(1,'rgba(6,12,17,.82)');k.fillStyle=o;k.fillRect(0,0,L,H);
+  const b=document.querySelector('h1').getBoundingClientRect(),w=Math.min(b.width,L*.8);k.save();k.translate(b.left+w*.42,b.top+b.height*.45);k.scale(w*.85,b.height*1.15);
+  o=k.createRadialGradient(0,0,0,0,0,1);o.addColorStop(0,'#13222A');o.addColorStop(.62,'#13222A');o.addColorStop(1,'#13222A00');k.fillStyle=o;k.fillRect(-1,-1,2,2);k.restore();
+  k.save();k.shadowColor='rgba(0,0,0,.75)';k.shadowBlur=80*d;k.shadowOffsetX=5034*d;k.shadowOffsetY=44*d;k.beginPath();k.arc(cx-5000,cy,R0*.98,0,7);k.fillStyle='#000';k.fill();k.restore()}
+MUR.onload=mur;MUR.src='mur.webp';document.fonts.load('400 40px "IM Fell Double Pica"').then(mur);
+onresize=()=>{taille();mur()};onresize();
 
-const pays=n=>fetch(ATLAS+n+'.json').then(r=>r.json()).then(t=>({terres:topojson.merge(t,t.objects.countries.geometries),bords:topojson.mesh(t,t.objects.countries,(a,b)=>a!==b)}));
 fetch('voyages.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
   for(const v of j){for(const t of v.traces){t.geo={type:'LineString',coordinates:t.ligne};
       t.dense=t.ligne.flatMap((p,i,l)=>{const q=l[i+1];if(!q)return [p];const n=Math.ceil(d3.geoDistance(p,q)*57.3/2),f=d3.geoInterpolate(p,q);return n<2?[p]:Array.from({length:n},(_,k)=>f(k/n))})}
     v.bouts=[v.traces[0].ligne[0],v.traces.at(-1).ligne.at(-1)];const l=v.traces.flatMap(t=>t.dense);v.milieu=l[l.length>>1]}
   V=j;acces();dessiner()}).catch(()=>$('aide').textContent='Les tracés ne se chargent pas. Recharge la page.');
-pays('110m').then(g=>{simple=g;dessiner();return pays('50m')}).then(g=>{fin=g;dessiner()}).catch(()=>{});
 </script>
 </body>
 </html>

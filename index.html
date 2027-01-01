@@ -59,6 +59,8 @@ nav{position:fixed;left:0;bottom:0;width:1px;height:1px;overflow:hidden;clip-pat
 <script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js"></script>
 <script>
 const $=id=>document.getElementById(id), C=$('globe'), x=C.getContext('2d'), P=$('plaque');
+// voyages.galpascual.ch arrive avec « ?ancien », pour ne pas boucler avec une vieille redirection en cache
+if(location.search==='?ancien')history.replaceState(null,'',location.pathname+location.hash);
 const LOCAL=['localhost','127.0.0.1'].includes(location.hostname), borne=(v,a,b)=>Math.max(a,Math.min(b,v));
 const COUL={chine:'#B3221A',afrique:'#17456E'}, SAPIN={chine:['#1F8A57','#0C5232'],afrique:['#E2A21C','#A06405']}, OMBRE='rgba(250,234,196,.92)';
 const proj=d3.geoOrthographic().clipAngle(90).precision(.4), chemin=d3.geoPath(proj,x);

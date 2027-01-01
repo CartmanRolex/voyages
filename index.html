@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Figtree:wght@400;600&family=IM+Fell+Double+Pica&family=Shrikhand&display=swap" rel="stylesheet">
 <style>
-/* Vieux globe de papier devant la même carte à plat, au mur dans la pénombre ; la vignette est un rétroviseur avec son sapin. */
+/* Vieux globe de papier devant la même carte à plat, au mur dans la pénombre ; la vignette est un rétroviseur avec son désodorisant en carton. */
 :root{--papier:#E9C98A;--clair:#F3F6FA;--nuit:#13222A}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--nuit);color:var(--clair);font:400 17px/1.45 Figtree,sans-serif}
@@ -28,12 +28,12 @@ nav{position:fixed;left:0;bottom:0;width:1px;height:1px;overflow:hidden;clip-pat
 [hidden]{display:none!important}
 /* rétroviseur */
 #plaque{position:fixed;z-index:5;left:0;top:0;pointer-events:none}
-.retro{position:relative;width:350px;height:392px;animation:regler .55s cubic-bezier(.2,.9,.25,1.15);transform-origin:50% 0;filter:drop-shadow(0 14px 18px rgba(0,0,0,.5))}
+.retro{position:relative;width:350px;animation:regler .55s cubic-bezier(.2,.9,.25,1.15);transform-origin:50% 0;filter:drop-shadow(0 14px 18px rgba(0,0,0,.5))}
 .retro svg{display:block;overflow:visible}
 @keyframes regler{0%{opacity:0;transform:rotate(-7deg) scale(.95)}35%{opacity:1}60%{transform:rotate(2deg)}100%{transform:none}}
 .reflet{transform:translate(var(--rx,0),var(--ry,0));transition:transform .25s ease-out}
 .pend{transform-box:view-box;transform-origin:175px 220px;animation:pendule 2.6s ease-out}
-.retro .compteur{--h:24px;position:absolute;left:112px;top:356px;transform-box:border-box;transform-origin:63px -136px}
+.retro .compteur{--h:24px;position:absolute;left:112px;transform-box:border-box}
 @keyframes pendule{0%{transform:rotate(15deg)}18%{transform:rotate(-11deg)}38%{transform:rotate(7deg)}58%{transform:rotate(-4deg)}78%{transform:rotate(2deg)}100%{transform:none}}
 .ouvrir{display:block;margin-top:10px;padding:11px 14px;text-align:center;border-radius:6px;background:var(--papier);color:#1B1410;font-weight:600;text-decoration:none;pointer-events:auto}
 /* compteur à rouleaux */
@@ -62,7 +62,7 @@ const $=id=>document.getElementById(id), C=$('globe'), x=C.getContext('2d'), P=$
 // voyages.galpascual.ch arrive avec « ?ancien », pour ne pas boucler avec une vieille redirection en cache
 if(location.search==='?ancien')history.replaceState(null,'',location.pathname+location.hash);
 const LOCAL=['localhost','127.0.0.1'].includes(location.hostname), borne=(v,a,b)=>Math.max(a,Math.min(b,v));
-const COUL={chine:'#B3221A',afrique:'#17456E'}, SAPIN={chine:['#1F8A57','#0C5232'],afrique:['#E2A21C','#A06405']}, OMBRE='rgba(250,234,196,.92)';
+const COUL={chine:'#B3221A',afrique:'#17456E'}, OMBRE='rgba(250,234,196,.92)';
 const proj=d3.geoOrthographic().clipAngle(90).precision(.4), chemin=d3.geoPath(proj,x);
 let V=[],secours=null,L=0,H=0,R0=1,z=1,rot=[-42,-27],actif=null,fixe=false,bouge=false,prevu=0;
 
@@ -97,7 +97,7 @@ function sous(mx,my,tol){
   return best;
 }
 
-// Vignette : rétroviseur de camionnette ; au sapin désodorisant pendent le pays, la date et le compteur kilométrique
+// Vignette : rétroviseur de camionnette ; au désodorisant (un animal par voyage) pendent la date et le compteur kilométrique
 const el=(b,c,t='')=>{const e=document.createElement(b);if(c)e.className=c;e.textContent=t;return e};
 // photos chargées et décodées d'avance, gardées en mémoire : le miroir n'est jamais vide au premier survol
 const PHOTOS=Object.keys(COUL).map(n=>{const i=new Image();i.src=`vignettes/${n}.webp`;i.decode().catch(()=>{});return i});
@@ -107,16 +107,23 @@ function compteur(km){const c=el('span','compteur');c.setAttribute('role','img')
 const chrome=(id,x1,y1,x2,y2)=>`<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".18" stop-color="#C9D3DA"/><stop offset=".36" stop-color="#EEF3F5"/><stop offset=".47" stop-color="#8D989F"/><stop offset=".5" stop-color="#23282B"/><stop offset=".56" stop-color="#5D5145"/><stop offset=".72" stop-color="#C8B79E"/><stop offset=".88" stop-color="#F6EFE2"/><stop offset="1" stop-color="#8E8A84"/></linearGradient>`;
 // bourrelet chromé qui suit un contour : ombre, métal, reflet inversé, filet clair
 const jonc=(d,l)=>`<path d="${d}" fill="none" stroke="#17130F" stroke-width="${l+2.4}"/><path d="${d}" fill="none" stroke="url(#ch)" stroke-width="${l}"/><path d="${d}" fill="none" stroke="url(#hc)" stroke-width="${l*.42}"/><path d="${d}" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="${Math.max(.8,l*.09)}"/>`;
-const GLACE='M46 22H304Q334 22 334 54V168Q334 200 304 200H46Q16 200 16 168V54Q16 22 46 22Z', ARBRE='M100 0L124 34H114L146 72H133L170 116H112V158H88V116H30L67 72H54L86 34H76Z';
-function retro(v){const [a,b]=SAPIN[v.id]||SAPIN.chine,N=`Suisse-${v.arrivee}`.split(/(?<=-)/),trois=N.length>2;
-  return `<svg viewBox="0 0 350 392" width="350" height="392" aria-hidden="true"><defs><filter id="flou" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6"/></filter><filter id="doux" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.5"/></filter>${chrome('ch',0,14,0,208)}${chrome('hc',0,208,0,14)}<clipPath id="gl"><path d="${GLACE}"/></clipPath></defs>
+const GLACE='M46 22H304Q334 22 334 54V168Q334 200 304 200H46Q16 200 16 168V54Q16 22 46 22Z';
+// Désodorisants en carton (pendentifs/<id>.webp). dim : image ; l : largeur affichée ; trou : accroche ; zone : centre, largeur et hauteur du vide (fractions) ; L : lignes de texte
+const PEND={afrique:{dim:[803,499],l:272,trou:[362,47],zone:[.405,.53,.3,.33],L:2},chine:{dim:[704,662],l:240,trou:[348,47],zone:[.475,.628,.6,.17],L:1}};
+for(const k in PEND)new Image().src=`pendentifs/${k}.webp`;
+function pendentif(v){const k=PEND[v.id]?v.id:'chine',p=PEND[k],e=p.l/p.dim[0],h=p.dim[1]*e,y=240-p.trou[1]*e;return{...p,k,h,x:175-p.trou[0]*e,y,bas:Math.round(y+h+6)}}
+function retro(v){const p=pendentif(v);
+  return `<svg viewBox="0 0 350 ${p.bas+40}" width="350" height="${p.bas+40}" aria-hidden="true"><defs><filter id="flou" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6"/></filter>${chrome('ch',0,14,0,208)}${chrome('hc',0,208,0,14)}<clipPath id="gl"><path d="${GLACE}"/></clipPath></defs>
 <path d="M160 0H190V22H160z" fill="#1B1A19"/><path d="M164 0h5v22h-5z" fill="#6b6762"/><path d="M42 8H308Q348 8 348 52V170Q348 214 308 214H42Q2 214 2 170V52Q2 8 42 8Z" fill="#1A1918"/><path d="M42 10H308Q344 10 346 48Q330 20 300 18H50Q20 20 4 48Q6 10 42 10Z" fill="#fff" opacity=".28"/>
 <g clip-path="url(#gl)"><image class="reflet" href="vignettes/${v.id}.webp" x="12" y="18" width="326" height="186" preserveAspectRatio="none"/><path d="M-10 -10H120L20 340H-60zM142 -10H166L66 340H42z" fill="#fff" opacity=".1"/><path d="${GLACE}" fill="none" stroke="#0A0E10" stroke-width="8" opacity=".4" filter="url(#flou)"/></g>${jonc(GLACE,4)}
 <path d="M160 212h30l-6 12h-18z" fill="#1A1918"/>
-<g class="pend"><path d="M175 220V234" stroke="#F6EFDF" stroke-width="1.6"/><g transform="translate(75 232)"><path d="${ARBRE}" transform="translate(4 6)" opacity=".45" filter="url(#doux)"/><path d="${ARBRE}" fill="${a}" stroke="#F6ECD6" stroke-width="5" stroke-linejoin="round" paint-order="stroke"/><path d="M100 0L124 34H114L146 72H133L170 116H100z" fill="${b}" opacity=".45"/><circle cx="100" cy="11" r="3" fill="#14110F"/>
-<g font-family="Shrikhand" font-size="${trois?21:25}" fill="#FFF6E0" stroke="${b}" stroke-width="5" paint-order="stroke" stroke-linejoin="round" text-anchor="middle">${N.map((l,i)=>`<text x="100" y="${(trois?50:66)+i*(trois?20:24)}">${l}</text>`).join('')}</g><text x="100" y="${trois?108:109}" text-anchor="middle" font-family="Barlow Condensed" font-weight="600" font-size="15" fill="#FFF6E0">${v.quand}</text></g></g></svg>`}
+<g class="pend"><image href="pendentifs/${p.k}.webp" x="${p.x}" y="${p.y}" width="${p.l}" height="${p.h}"/><path d="M175 220V244" stroke="#F6EFDF" stroke-width="1.6"/>
+<g class="date" font-family="Shrikhand" font-size="20" fill="#1B2A41" text-anchor="middle">${(p.L>1?v.quand.split(' '):[v.quand]).map((t,i)=>`<text y="${i*19}">${t}</text>`).join('')}</g></g></svg>`}
+// la date remplit la zone vide du carton
+function ajuster(p,c){const t=c.querySelector('.date'),b=t.getBBox(),[zx,zy,zl,zh]=p.zone,z=Math.min(p.l*zl/b.width,p.h*zh/b.height);
+  t.setAttribute('transform',`translate(${p.x+p.l*zx} ${p.y+p.h*zy}) scale(${z}) translate(${-b.x-b.width/2} ${-b.y-b.height/2})`)}
 function remplir(v,u){const c=el('div','retro'),k=compteur(v.km);k.classList.add('pend');c.setAttribute('role','img');c.setAttribute('aria-label',`${v.nom}, ${v.quand}, ${v.km} km`);
-  c.innerHTML=retro(v);c.append(k);P.replaceChildren(c);if(u){const a=el('a','ouvrir','Ouvrir le voyage');a.href=u;P.append(a)}}
+  c.innerHTML=retro(v);const p=pendentif(v);k.style.top=p.bas+'px';k.style.transformOrigin=`63px ${220-p.bas}px`;c.append(k);P.replaceChildren(c);P.hidden=false;ajuster(p,c);if(u){const a=el('a','ouvrir','Ouvrir le voyage');a.href=u;P.append(a)}}
 function montrer(v,px,py,f=false){
   if(v!==actif||f!==fixe){actif=v;fixe=f;C.classList.toggle('vise',!!v&&!f);
     if(v)remplir(v,f&&lien(v));
